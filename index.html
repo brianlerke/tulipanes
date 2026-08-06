@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>🌷 Un ramo para ti</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/brython@3.12.0/brython.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/brython@3.12.0/brython_stdlib.js"></script>
+
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+            background: #000;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100svh;
+            min-height: 100dvh;
+            font-family: "Outfit", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        .initial-interface {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100svh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding:
+                max(24px, env(safe-area-inset-top))
+                max(18px, env(safe-area-inset-right))
+                max(24px, env(safe-area-inset-bottom))
+                max(18px, env(safe-area-inset-left));
+            text-align: center;
+            transition: opacity 0.75s ease, transform 0.75s ease;
+        }
+
+        .initial-interface.hidden {
+            opacity: 0;
+            transform: scale(0.94);
+            pointer-events: none;
+        }
+
+        .preview-gif {
+            display: block;
+            width: min(420px, 86vw);
+            max-height: min(290px, 38dvh);
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            margin-bottom: clamp(22px, 4vh, 34px);
+            border-radius: 12px;
+            box-shadow:
+                0 0 22px rgba(190, 70, 255, 0.42),
+                0 0 48px rgba(126, 0, 168, 0.24);
+            animation: flotar 3s ease-in-out infinite;
+        }
+
+        @keyframes flotar {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-9px); }
+        }
+
+        .page-title {
+            max-width: 92vw;
+            margin-bottom: clamp(20px, 3.5vh, 25px);
+            color: #cb72ff;
+            font-size: clamp(1.45rem, 4.2vw, 2.35rem);
+            line-height: 1.18;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            text-wrap: balance;
+            text-shadow:
+                0 0 10px rgba(203, 114, 255, 0.78),
+                0 0 28px rgba(151, 50, 204, 0.45);
+        }
+
+        .open-button {
+            min-width: min(220px, 82vw);
+            min-height: 50px;
+            padding: 15px 34px;
+            border: 0;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #7e00a8, #bd43ec);
+            color: #fff;
+            font-size: clamp(1rem, 3.2vw, 1.08rem);
+            font-weight: 600;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 8px 27px rgba(178, 56, 230, 0.52);
+            animation: latido 1.55s ease-in-out infinite;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+        }
+
+        @keyframes latido {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.065); }
+        }
+
+        @media (hover: hover) {
+            .open-button:hover {
+                animation-play-state: paused;
+                transform: translateY(-3px) scale(1.04);
+                box-shadow: 0 12px 35px rgba(194, 77, 245, 0.72);
+            }
+        }
+
+        .open-button:disabled {
+            cursor: wait;
+            opacity: 0.72;
+            animation: none;
+        }
+
+        .speed-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: clamp(18px, 3vh, 24px);
+            gap: 8px;
+        }
+
+        .speed-label {
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.95rem;
+        }
+
+        .speed-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .speed-slider {
+            width: min(190px, 58vw);
+            min-height: 32px;
+            accent-color: #bd43ec;
+            cursor: pointer;
+            touch-action: pan-x;
+        }
+
+        .speed-value {
+            min-width: 20px;
+            color: #d995ff;
+            font-weight: 600;
+        }
+
+        .drawing-interface {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100vh;
+            height: 100svh;
+            height: 100dvh;
+            padding:
+                env(safe-area-inset-top)
+                env(safe-area-inset-right)
+                env(safe-area-inset-bottom)
+                env(safe-area-inset-left);
+            background: #000;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.75s ease;
+        }
+
+        .drawing-interface.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Mantiene siempre la proporción real 1000 x 850.
+           Así el canvas no se estira ni se aplasta en celulares. */
+        .canvas-stack {
+            position: relative;
+            width: min(1000px, 100vw, 117.647vh);
+            width: min(1000px, 100vw, 117.647dvh);
+            aspect-ratio: 1000 / 850;
+            max-height: 100vh;
+            max-height: 100dvh;
+            flex: 0 0 auto;
+        }
+
+        .flower-canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            touch-action: none;
+        }
+
+        #stemCanvas { z-index: 1; }
+        #backCanvas { z-index: 2; }
+        #leftCanvas { z-index: 3; }
+        #rightCanvas { z-index: 4; }
+        #frontCanvas { z-index: 5; }
+
+        .final-message {
+            position: absolute;
+            z-index: 10;
+            top: max(3.5%, env(safe-area-inset-top));
+            left: 50%;
+            width: min(92%, 720px);
+            transform: translateX(-50%) translateY(18px);
+            color: #e4b2ff;
+            font-size: clamp(1.05rem, 3vw, 1.55rem);
+            line-height: 1.25;
+            font-weight: 300;
+            text-align: center;
+            opacity: 0;
+            text-shadow: 0 0 13px rgba(222, 166, 255, 0.75);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+            pointer-events: none;
+        }
+
+        .final-message.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .restart-button {
+            position: absolute;
+            z-index: 10;
+            right: max(14px, env(safe-area-inset-right));
+            bottom: max(14px, env(safe-area-inset-bottom));
+            display: none;
+            min-height: 44px;
+            padding: 10px 16px;
+            border: 1px solid rgba(226, 177, 255, 0.35);
+            border-radius: 9px;
+            background: rgba(126, 0, 168, 0.28);
+            color: #e6c3ff;
+            cursor: pointer;
+            touch-action: manipulation;
+            backdrop-filter: blur(7px);
+        }
+
+        .restart-button.visible {
+            display: block;
+        }
+
+        @media (max-width: 700px) {
+            .preview-gif {
+                width: min(360px, 90vw);
+                max-height: min(230px, 32dvh);
+            }
+
+            .canvas-stack {
+                width: min(100vw, 117.647dvh);
+            }
+
+            .final-message {
+                top: max(2.5%, env(safe-area-inset-top));
+            }
+        }
+
+        @media (max-height: 620px) {
+            .initial-interface {
+                justify-content: flex-start;
+                padding-top: max(14px, env(safe-area-inset-top));
+                padding-bottom: max(14px, env(safe-area-inset-bottom));
+            }
+
+            .preview-gif {
+                width: min(310px, 55vw);
+                max-height: 30dvh;
+                margin-bottom: 14px;
+            }
+
+            .page-title {
+                margin-bottom: 14px;
+                font-size: clamp(1.2rem, 4vw, 1.75rem);
+            }
+
+            .open-button {
+                min-height: 44px;
+                padding: 11px 26px;
+            }
+
+            .speed-control {
+                margin-top: 12px;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 520px) {
+            .initial-interface {
+                display: grid;
+                grid-template-columns: minmax(220px, 42vw) minmax(250px, 1fr);
+                grid-template-rows: auto auto auto;
+                column-gap: clamp(18px, 4vw, 48px);
+                align-content: center;
+            }
+
+            .preview-gif {
+                grid-column: 1;
+                grid-row: 1 / 4;
+                width: 100%;
+                max-height: 72dvh;
+                margin: 0;
+            }
+
+            .page-title,
+            .open-button,
+            .speed-control {
+                grid-column: 2;
+                justify-self: center;
+            }
+
+            .page-title {
+                grid-row: 1;
+            }
+
+            .open-button {
+                grid-row: 2;
+            }
+
+            .speed-control {
+                grid-row: 3;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .preview-gif,
+            .open-button {
+                animation: none;
+            }
+
+            .initial-interface,
+            .drawing-interface,
+            .final-message {
+                transition-duration: 0.01ms;
+            }
+        }
+    </style>
+</head>
+
+<body onload="brython()">
+    <main class="initial-interface" id="initialInterface">
+        <img
+            src="assets/Festival%20Tulip%20GIF.gif"
+            alt="Festival de tulipanes"
+            class="preview-gif"
+        >
+
+        <h1 class="page-title">Un ramo de tulipanes para ti</h1>
+
+        <button class="open-button" id="openButton" type="button" disabled>
+            Cargando…
+        </button>
+
+        <div class="speed-control">
+            <label class="speed-label" for="speedSlider">Velocidad del dibujo</label>
+            <div class="speed-row">
+                <input
+                    type="range"
+                    class="speed-slider"
+                    id="speedSlider"
+                    min="1"
+                    max="10"
+                    value="5"
+                >
+                <span class="speed-value" id="speedValue">5</span>
+            </div>
+        </div>
+    </main>
+
+    <section class="drawing-interface" id="drawingInterface">
+        <div class="canvas-stack">
+            <canvas class="flower-canvas" id="stemCanvas" width="1000" height="850"></canvas>
+            <canvas class="flower-canvas" id="backCanvas" width="1000" height="850"></canvas>
+            <canvas class="flower-canvas" id="leftCanvas" width="1000" height="850"></canvas>
+            <canvas class="flower-canvas" id="rightCanvas" width="1000" height="850"></canvas>
+            <canvas class="flower-canvas" id="frontCanvas" width="1000" height="850"></canvas>
+
+            <div class="final-message" id="finalMessage">Porque sí, para ti :)</div>
+            <button class="restart-button" id="restartButton" type="button">Ver de nuevo</button>
+        </div>
+    </section>
+
+    <script type="text/python">
+from browser import document, window, timer
+import math
+
+ANCHO = 1000
+ALTO = 850
+CENTRO_X = 500
+CENTRO_Y = 350
+
+animacion_activa = False
+inicio_animacion = None
+factor_velocidad = 1.0
+escala_escena = 1.0
+centro_y_escena = CENTRO_Y
+ultimo_frame = 0
+intervalo_frame = 1000 / 60
+
+canvas_tallos = document["stemCanvas"]
+ctx_tallos = canvas_tallos.getContext("2d")
+
+flores = [
+    {
+        "nombre": "atras",
+        "canvas": document["backCanvas"],
+        "x": 0,
+        "y": 48,
+        "escala": 0.88,
+    },
+    {
+        "nombre": "izquierda",
+        "canvas": document["leftCanvas"],
+        "x": -72,
+        "y": 0,
+        "escala": 1.0,
+    },
+    {
+        "nombre": "derecha",
+        "canvas": document["rightCanvas"],
+        "x": 72,
+        "y": -5,
+        "escala": 1.0,
+    },
+    {
+        "nombre": "frente",
+        "canvas": document["frontCanvas"],
+        "x": 0,
+        "y": -38,
+        "escala": 1.08,
+    },
+]
+
+for flor in flores:
+    flor["ctx"] = flor["canvas"].getContext("2d")
+
+
+def petalo(base_izq, punta, base_der, c1, c2, c3, c4, borde, relleno, grosor=2):
+    cierre_1 = (base_der[0] - 8, base_der[1] - 6)
+    cierre_2 = (base_izq[0] + 8, base_izq[1] - 6)
+
+    return {
+        "tipo": "cerrado",
+        "inicio": base_izq,
+        "segmentos": [
+            (c1, c2, punta),
+            (c3, c4, base_der),
+            (cierre_1, cierre_2, base_izq),
+        ],
+        "borde": borde,
+        "relleno": relleno,
+        "grosor": grosor,
+    }
+
+
+def figura(inicio, segmentos, borde, relleno, grosor=2):
+    return {
+        "tipo": "cerrado",
+        "inicio": inicio,
+        "segmentos": segmentos,
+        "borde": borde,
+        "relleno": relleno,
+        "grosor": grosor,
+    }
+
+
+def linea(inicio, c1, c2, final, borde="#EDC5FF", grosor=2):
+    return {
+        "tipo": "abierto",
+        "inicio": inicio,
+        "segmentos": [(c1, c2, final)],
+        "borde": borde,
+        "relleno": None,
+        "grosor": grosor,
+    }
+
+
+PIEZAS = [
+    petalo(
+        (-26, 28), (-52, 142), (-2, 28),
+        (-42, 52), (-58, 102), (-42, 122), (-16, 72),
+        "#5B007A", "#7E00A8"
+    ),
+    petalo(
+        (-14, 28), (0, 175), (14, 28),
+        (-22, 62), (-16, 128), (16, 128), (22, 62),
+        "#6F0096", "#9732CC"
+    ),
+    petalo(
+        (2, 28), (52, 142), (26, 28),
+        (16, 72), (42, 122), (58, 102), (42, 52),
+        "#5B007A", "#7E00A8"
+    ),
+    figura(
+        (-34, 18),
+        [
+            ((-42, 22), (-56, 34), (-54, 52)),
+            ((-28, 44), (-10, 28), (0, 22)),
+            ((10, 28), (28, 44), (54, 52)),
+            ((56, 34), (42, 22), (34, 18)),
+            ((18, 12), (-18, 12), (-34, 18)),
+        ],
+        "#5A0075", "#76009C"
+    ),
+    petalo(
+        (-28, 22), (-26, 124), (0, 20),
+        (-34, 42), (-40, 88), (-24, 100), (-8, 52),
+        "#B048E8", "#CB77FF"
+    ),
+    petalo(
+        (-16, 22), (0, 146), (16, 22),
+        (-20, 54), (-12, 102), (12, 102), (20, 54),
+        "#DAA7FF", "#BC4BF2"
+    ),
+    petalo(
+        (0, 20), (26, 124), (28, 22),
+        (8, 52), (24, 100), (40, 88), (34, 42),
+        "#9415D2", "#AE2BF2"
+    ),
+]
+
+DETALLES = [
+    linea((-2, 28), (-8, 56), (-12, 94), (-14, 116)),
+    linea((2, 28), (8, 56), (12, 94), (14, 116)),
+    linea((0, 28), (0, 58), (0, 102), (0, 132)),
+]
+
+
+def bezier(p0, c1, c2, p3, t):
+    u = 1 - t
+    return (
+        u**3 * p0[0]
+        + 3 * u**2 * t * c1[0]
+        + 3 * u * t**2 * c2[0]
+        + t**3 * p3[0],
+        u**3 * p0[1]
+        + 3 * u**2 * t * c1[1]
+        + 3 * u * t**2 * c2[1]
+        + t**3 * p3[1],
+    )
+
+
+PASOS_POR_SEGMENTO = 30 if window.innerWidth <= 700 else 42
+
+
+def muestrear(inicio, segmentos, pasos_por_segmento=None):
+    if pasos_por_segmento is None:
+        pasos_por_segmento = PASOS_POR_SEGMENTO
+    puntos = [inicio]
+    actual = inicio
+
+    for c1, c2, final in segmentos:
+        for i in range(1, pasos_por_segmento + 1):
+            puntos.append(
+                bezier(actual, c1, c2, final, i / pasos_por_segmento)
+            )
+        actual = final
+
+    return puntos
+
+
+for pieza in PIEZAS + DETALLES:
+    pieza["puntos"] = muestrear(
+        pieza["inicio"],
+        pieza["segmentos"]
+    )
+
+
+def actualizar_escena():
+    """Aumenta el ramo en pantallas angostas y reduce carga en móviles."""
+    global escala_escena, centro_y_escena, intervalo_frame
+
+    ancho = float(window.innerWidth)
+    alto = float(window.innerHeight)
+    es_vertical = alto >= ancho
+
+    if ancho <= 700:
+        escala_escena = 1.48 if es_vertical else 1.18
+        centro_y_escena = 338 if es_vertical else 350
+        intervalo_frame = 1000 / 30
+    elif ancho <= 1100:
+        escala_escena = 1.22
+        centro_y_escena = 350
+        intervalo_frame = 1000 / 45
+    else:
+        escala_escena = 1.08
+        centro_y_escena = 350
+        intervalo_frame = 1000 / 60
+
+
+def convertir(flor, punto):
+    x, y = punto
+    escena_x = flor["x"] + x * flor["escala"]
+    escena_y = flor["y"] + y * flor["escala"]
+
+    return (
+        CENTRO_X + escena_x * escala_escena,
+        centro_y_escena - escena_y * escala_escena,
+    )
+
+
+def limpiar_ctx(ctx):
+    ctx.clearRect(0, 0, ANCHO, ALTO)
+
+
+def configurar_trazo(ctx, color, grosor):
+    ctx.strokeStyle = color
+    ctx.lineWidth = grosor * escala_escena
+    ctx.lineCap = "round"
+    ctx.lineJoin = "round"
+
+
+def dibujar_puntos(ctx, puntos, flor, color, grosor, relleno=None, cerrar=False):
+    if len(puntos) < 2:
+        return
+
+    configurar_trazo(ctx, color, grosor)
+    primero = convertir(flor, puntos[0])
+
+    ctx.beginPath()
+    ctx.moveTo(primero[0], primero[1])
+
+    for punto_actual in puntos[1:]:
+        x, y = convertir(flor, punto_actual)
+        ctx.lineTo(x, y)
+
+    if cerrar:
+        ctx.closePath()
+
+    if relleno is not None:
+        ctx.fillStyle = relleno
+        ctx.fill()
+
+    ctx.stroke()
+
+
+def dibujar_pieza_completa(ctx, flor, pieza):
+    dibujar_puntos(
+        ctx,
+        pieza["puntos"],
+        flor,
+        pieza["borde"],
+        pieza["grosor"],
+        pieza["relleno"],
+        pieza["tipo"] == "cerrado",
+    )
+
+
+def dibujar_pieza_parcial(ctx, flor, pieza, progreso):
+    puntos = pieza["puntos"]
+    cantidad = max(2, min(len(puntos), int(len(puntos) * progreso)))
+    parciales = puntos[:cantidad]
+
+    # En los pétalos se rellena también la parte que está creciendo.
+    # Así el tulipán delantero va tapando al de atrás mientras se dibuja.
+    relleno = pieza["relleno"] if pieza["tipo"] == "cerrado" else None
+
+    dibujar_puntos(
+        ctx,
+        parciales,
+        flor,
+        pieza["borde"],
+        pieza["grosor"],
+        relleno,
+        pieza["tipo"] == "cerrado",
+    )
+
+
+def dibujar_flor(flor, indice_etapa, progreso):
+    ctx = flor["ctx"]
+    limpiar_ctx(ctx)
+
+    total_piezas = len(PIEZAS)
+
+    if indice_etapa < total_piezas:
+        for indice, pieza in enumerate(PIEZAS):
+            if indice < indice_etapa:
+                dibujar_pieza_completa(ctx, flor, pieza)
+            elif indice == indice_etapa:
+                dibujar_pieza_parcial(ctx, flor, pieza, progreso)
+                break
+        return
+
+    # Cuando terminan los pétalos, se conservan completos.
+    for pieza in PIEZAS:
+        dibujar_pieza_completa(ctx, flor, pieza)
+
+    # Los tres detalles internos se dibujan simultáneamente.
+    for detalle in DETALLES:
+        dibujar_pieza_parcial(ctx, flor, detalle, progreso)
+
+
+def stem_points(flor, final_x):
+    inicio_local = (
+        flor["x"],
+        flor["y"] + 18 * flor["escala"],
+    )
+
+    control_1 = (
+        inicio_local[0] * 0.95,
+        inicio_local[1] - 72,
+    )
+
+    control_2 = (
+        final_x + (inicio_local[0] - final_x) * 0.23,
+        -165,
+    )
+
+    final = (final_x, -260)
+
+    puntos = [inicio_local]
+    for i in range(1, 81):
+        puntos.append(
+            bezier(inicio_local, control_1, control_2, final, i / 80)
+        )
+
+    return puntos
+
+
+TALLOS = []
+for flor, final_x in zip(flores, (-7, -3, 3, 7)):
+    TALLOS.append(stem_points(flor, final_x))
+
+
+def convertir_tallo(punto):
+    return (
+        CENTRO_X + punto[0] * escala_escena,
+        centro_y_escena - punto[1] * escala_escena,
+    )
+
+
+def dibujar_tallos(progreso):
+    limpiar_ctx(ctx_tallos)
+    configurar_trazo(ctx_tallos, "#2DA52D", 12)
+
+    for puntos in TALLOS:
+        cantidad = max(2, min(len(puntos), int(len(puntos) * progreso)))
+        parciales = puntos[:cantidad]
+
+        inicio = convertir_tallo(parciales[0])
+        ctx_tallos.beginPath()
+        ctx_tallos.moveTo(inicio[0], inicio[1])
+
+        for punto_actual in parciales[1:]:
+            x, y = convertir_tallo(punto_actual)
+            ctx_tallos.lineTo(x, y)
+
+        ctx_tallos.stroke()
+
+
+def limpiar_todo():
+    limpiar_ctx(ctx_tallos)
+    for flor in flores:
+        limpiar_ctx(flor["ctx"])
+
+
+def mostrar_mensaje():
+    document["finalMessage"].classList.add("visible")
+    document["restartButton"].classList.add("visible")
+
+
+def cuadro(timestamp):
+    global inicio_animacion, animacion_activa, ultimo_frame
+
+    if not animacion_activa:
+        return
+
+    if ultimo_frame and timestamp - ultimo_frame < intervalo_frame:
+        window.requestAnimationFrame(cuadro)
+        return
+
+    ultimo_frame = timestamp
+
+    if inicio_animacion is None:
+        inicio_animacion = timestamp
+
+    transcurrido = timestamp - inicio_animacion
+
+    duracion_tallos = 1900 * factor_velocidad
+    pausa_tras_tallos = 220 * factor_velocidad
+    duracion_pieza = 1250 * factor_velocidad
+    pausa_pieza = 120 * factor_velocidad
+
+    if transcurrido < duracion_tallos:
+        dibujar_tallos(transcurrido / duracion_tallos)
+        window.requestAnimationFrame(cuadro)
+        return
+
+    dibujar_tallos(1)
+
+    tiempo_flores = transcurrido - duracion_tallos - pausa_tras_tallos
+    cantidad_etapas = len(PIEZAS) + 1  # +1 para los detalles
+
+    if tiempo_flores < 0:
+        window.requestAnimationFrame(cuadro)
+        return
+
+    ciclo = duracion_pieza + pausa_pieza
+    indice_etapa = int(tiempo_flores // ciclo)
+    dentro_etapa = tiempo_flores - indice_etapa * ciclo
+    progreso = min(1, dentro_etapa / duracion_pieza)
+
+    if indice_etapa >= cantidad_etapas:
+        for flor in flores:
+            dibujar_flor(flor, len(PIEZAS), 1)
+
+        animacion_activa = False
+        timer.set_timeout(mostrar_mensaje, 250)
+        return
+
+    for flor in flores:
+        dibujar_flor(flor, indice_etapa, progreso)
+
+    window.requestAnimationFrame(cuadro)
+
+
+def comenzar_animacion():
+    global animacion_activa, inicio_animacion, factor_velocidad, ultimo_frame
+
+    valor = int(document["speedSlider"].value)
+    # 1 es lento; 10 es rápido.
+    factor_velocidad = 1.72 - valor * 0.12
+
+    actualizar_escena()
+    animacion_activa = True
+    inicio_animacion = None
+    ultimo_frame = 0
+
+    limpiar_todo()
+    document["finalMessage"].classList.remove("visible")
+    document["restartButton"].classList.remove("visible")
+
+    window.requestAnimationFrame(cuadro)
+
+
+def abrir_tulipanes(evento):
+    document["openButton"].disabled = True
+    document["initialInterface"].classList.add("hidden")
+
+    def mostrar_canvas():
+        document["drawingInterface"].classList.add("active")
+        timer.set_timeout(comenzar_animacion, 220)
+
+    timer.set_timeout(mostrar_canvas, 650)
+
+
+def reiniciar(evento):
+    comenzar_animacion()
+
+
+def actualizar_velocidad(evento=None):
+    document["speedValue"].text = document["speedSlider"].value
+
+
+def al_redimensionar(evento=None):
+    actualizar_escena()
+
+
+document["openButton"].bind("click", abrir_tulipanes)
+document["restartButton"].bind("click", reiniciar)
+document["speedSlider"].bind("input", actualizar_velocidad)
+window.bind("resize", al_redimensionar)
+window.bind("orientationchange", al_redimensionar)
+
+actualizar_escena()
+actualizar_velocidad()
+limpiar_todo()
+
+document["openButton"].disabled = False
+document["openButton"].text = "Abrir tulipanes"
+document["openButton"].attrs["data-ready"] = "true"
+    </script>
+
+    <script>
+        window.setTimeout(() => {
+            const boton = document.getElementById("openButton");
+            if (boton && boton.dataset.ready !== "true") {
+                boton.textContent = "Recargá la página";
+                boton.disabled = false;
+                boton.addEventListener("click", () => window.location.reload(), { once: true });
+            }
+        }, 12000);
+    </script>
+
+</body>
+</html>
